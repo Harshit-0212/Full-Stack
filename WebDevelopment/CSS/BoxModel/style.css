@@ -57,6 +57,11 @@ h1 {
 .box3{
     display: flex;
 }
+.b5 {
+    height: 100px;
+    width: 50%;
+    background-color: #669bbc;
+}
 
 
 #b6 {
