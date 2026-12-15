@@ -42,6 +42,9 @@ const messagePromise = new Promise((resolve, reject) => {
     resolve("Welcome to RICR");
 });
 
+const messagePromise1 = new Promise((resolve, reject) => {
+    resolve("Welcome to RICR");
+});
 messagePromise.then((message) => {
     console.log(message);
 });
