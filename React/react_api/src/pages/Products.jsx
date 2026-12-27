@@ -12,10 +12,28 @@ const Products = () => {
 
   const fetchProducts = async () => {
     setLoading(true);
+    setError(null);
     try {
       const res = await api.get("/products");
+      const storedProducts = JSON.parse(
+        localStorage.getItem("addedProducts") || "[]"
+      );
 
-      setProducts(res.data);
+      const validAddedProducts = storedProducts.filter(
+        (product) => Number(product.id) > 20
+      );
+
+      localStorage.setItem(
+        "addedProducts",
+        JSON.stringify(validAddedProducts)
+      );
+
+      const apiIds = new Set(res.data.map((product) => String(product.id)));
+      const uniqueAddedProducts = validAddedProducts.filter(
+        (product) => !apiIds.has(String(product.id))
+      );
+
+      setProducts([...res.data, ...uniqueAddedProducts]);
     } catch (error) {
       setError(error.message);
     } finally {
@@ -58,7 +76,14 @@ const Products = () => {
                     />
                   </div>
                   <p className="mb-1 text-sm text-gray-500">{item.category}</p>
-                  <h2 className="mb-2 font-semibold">{item.title}</h2>
+                  <h2
+                    className="mb-2 font-semibold"
+                    title={item.title}
+                  >
+                    {item.title.length > 50
+                      ? `${item.title.slice(0, 50)}...`
+                      : item.title}
+                  </h2>
                   <p className="text-lg font-bold">${item.price}</p>
                 </div>
               ))}
