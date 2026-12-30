@@ -3,37 +3,27 @@ import api from "../config/AxiosConfig";
 import { AiOutlineLoading } from "react-icons/ai";
 import { VscErrorCompact } from "react-icons/vsc";
 import { TfiFaceSad } from "react-icons/tfi";
+import { FiEdit } from "react-icons/fi";
+import { IoTrash } from "react-icons/io5";
+import ProductEditModal from "../components/products/ProductEditModal";
+import { useNavigate } from "react-router-dom";
 
 const Products = () => {
+  const navigate = useNavigate();
   const [products, setProducts] = useState([]);
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
+  const [isProductEditModalOpen, setIsProductEditModalOpen] = useState(false);
+  const [selectedProduct, setSelectedProduct] = useState(null);
+
   const fetchProducts = async () => {
     setLoading(true);
-    setError(null);
     try {
       const res = await api.get("/products");
-      const storedProducts = JSON.parse(
-        localStorage.getItem("addedProducts") || "[]"
-      );
 
-      const validAddedProducts = storedProducts.filter(
-        (product) => Number(product.id) > 20
-      );
-
-      localStorage.setItem(
-        "addedProducts",
-        JSON.stringify(validAddedProducts)
-      );
-
-      const apiIds = new Set(res.data.map((product) => String(product.id)));
-      const uniqueAddedProducts = validAddedProducts.filter(
-        (product) => !apiIds.has(String(product.id))
-      );
-
-      setProducts([...res.data, ...uniqueAddedProducts]);
+      setProducts(res.data);
     } catch (error) {
       setError(error.message);
     } finally {
@@ -60,43 +50,75 @@ const Products = () => {
             {error}
           </div>
         </div>
-      ) : products.length > 0 ? (
-        <div className="min-h-[90vh] bg-gray-100 px-12 py-10">
-          <div className="mx-auto max-w-7xl">
-            <h1 className="mb-6 text-3xl font-bold">Products</h1>
-
-            <div className="grid grid-cols-3 gap-5">
-              {products.map((item) => (
-                <div key={item.id} className=" bg-white p-4 shadow">
-                  <div className="mb-4 flex h-48 items-center justify-center bg-gray-50 p-4">
-                    <img
-                      src={item.image}
-                      alt={item.title}
-                      className="h-full w-full object-contain"
-                    />
-                  </div>
-                  <p className="mb-1 text-sm text-gray-500">{item.category}</p>
-                  <h2
-                    className="mb-2 font-semibold"
-                    title={item.title}
-                  >
-                    {item.title.length > 50
-                      ? `${item.title.slice(0, 50)}...`
-                      : item.title}
-                  </h2>
-                  <p className="text-lg font-bold">${item.price}</p>
+      ) : products.length >= 0 ? (
+        <div className="w-full grid grid-cols-4 gap-5 p-5">
+          {products.map((item, idx) => (
+            <div
+              key={idx}
+              className="relative border  rounded shadow hover:cursor-pointer"
+            >
+              {/* My Card */}
+              <div
+                className=" p-3 h-full"
+                onClick={() => navigate(`/productDetails/${item.id}`)}
+              >
+                <div className="h-50">
+                  <img
+                    src={item.image}
+                    alt=""
+                    className="w-full h-full object-contain"
+                  />
                 </div>
-              ))}
+                <div>
+                  <p className="text-xl" title={item.title}>
+                    {item.title.length > 50
+                      ? item.title.slice(0, 50) + "..."
+                      : item.title}
+                  </p>
+                  <p className="italics">₹ {item.price * 100}</p>
+                </div>
+              </div>
+              {/* Action buttons */}
+              <div className="flex gap-3 absolute top-2 right-2 ">
+                <div
+                  className="border p-1.5 rounded-full hover:bg-green-300"
+                  onClick={() => {
+                    setIsProductEditModalOpen(true);
+                    setSelectedProduct(item);
+                  }}
+                >
+                  <FiEdit />
+                </div>
+                <div className="border p-1.5 rounded-full hover:bg-red-300">
+                  <IoTrash />
+                </div>
+              </div>
             </div>
-          </div>
+          ))}
         </div>
       ) : (
-        <div className="flex h-[70vh] w-full flex-col items-center justify-center gap-3 text-[#60675e]">
+        <div className="w-full h-[90vh] flex justify-center items-center">
           <div className="flex flex-col gap-4 items-center justify-center">
-            <TfiFaceSad className="text-5xl text-[#8a9584]" />
-            <p className="text-lg font-medium">No products found</p>
+            <TfiFaceSad className=" text-red-500 text-6xl" />
+            {"No item Found"}
           </div>
         </div>
+      )}
+
+      {isProductEditModalOpen && (
+        <ProductEditModal
+          isOpen={isProductEditModalOpen}
+          onClose={() => setIsProductEditModalOpen(false)}
+          product={selectedProduct}
+          onSave={(updatedProduct) => {
+            setProducts((currentProducts) =>
+              currentProducts.map((item) =>
+                item.id === updatedProduct.id ? updatedProduct : item
+              )
+            );
+            setIsProductEditModalOpen(false);
+          }}
+        />
       )}
     </>
   );
